@@ -12,6 +12,8 @@ Dönüşü gerçek sokak fotoğrafı üzerinde okla gösteren, Türkçe sesli we
 2. "Register application" ile uygulama kaydet. Yalnızca okuma izni yeter.
 3. "Client Token" (MLY|…) değerini uygulamanın Ayarlar ekranına yapıştır. Koda yazma.
 
+Herkes anahtarsız kullansın istenirse aynı değer `js/config.js` içine konur. O dosya herkese açıktır; kötüye kullanılırsa Mapillary'deki kayıt silinip yenisi alınır.
+
 Fotoğraflar CC BY-SA 4.0: çeken kişi ve Mapillary fotoğrafın altında yazmalı.
 
 ## Google Street View anahtarı (kart ister)

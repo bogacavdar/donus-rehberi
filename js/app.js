@@ -1,5 +1,5 @@
 import { buildRoute, niceMeters, pointAt, Tracker } from './core.js';
-import { fetchRoute, searchPlace, getKey, setKey, testKey } from './services.js';
+import { fetchRoute, searchPlace, getKey, ownKey, setKey, testKey } from './services.js';
 import { arrowSvg, drawRoute, el, loadShot, makeMap, renderCard, renderShots } from './view.js';
 
 const $ = (id) => document.getElementById(id);
@@ -336,7 +336,7 @@ $('start-sim').onclick = () => startLive(true);
 
 // ---- Ayarlar ----
 
-$('open-settings').onclick = () => { $('key').value = getKey(); $('key-msg').textContent = ''; $('settings').showModal(); };
+$('open-settings').onclick = () => { $('key').value = ownKey(); $('key-msg').textContent = !ownKey() && getKey() ? 'Ortak anahtar kullanılıyor, bir şey girmene gerek yok.' : ''; $('settings').showModal(); };
 $('say-test').onclick = () => voice.say('40 metre sonra sağa dön.');
 // Enter formu kapatmasın, kaydetsin.
 $('key').onkeydown = (e) => {

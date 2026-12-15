@@ -6,6 +6,7 @@
 // fotoğrafın olduğu ekranda harita gösterilmez.
 
 import { bearing, dist, pointAt, projectRoute, snap, VIEW } from './core.js';
+import { ORTAK_ANAHTAR } from './config.js';
 import { mapillaryShot, testMapillary } from './mapillary.js';
 
 const PROFILE = { car: ['routed-car', 'driving'], foot: ['routed-foot', 'foot'] };
@@ -48,7 +49,10 @@ export async function searchPlace(q) {
 const isMapillary = (k) => k.startsWith('MLY|');
 
 const SV = 'https://maps.googleapis.com/maps/api/streetview';
-export const getKey = () => localStorage.getItem('sv-key') || '';
+export const ownKey = () => localStorage.getItem('sv-key') || '';
+const shared = ORTAK_ANAHTAR.trim();
+/** Önce telefondaki anahtar, yoksa sitenin ortak Mapillary anahtarı. */
+export const getKey = () => ownKey() || (isMapillary(shared) ? shared : '');
 export const setKey = (k) => (k ? localStorage.setItem('sv-key', k) : localStorage.removeItem('sv-key'));
 
 /** Metadata ücretsizdir ve görüntü var mı diye önce ona sorulur. */

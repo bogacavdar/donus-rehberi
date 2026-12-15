@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0b4fb3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dönüş Rehberi">
+<title>Dönüş Rehberi</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main id="setup" class="screen">
+  <header class="top"><h1>Dönüş Rehberi</h1><button id="open-settings" class="quiet">Ayarlar</button></header>
+
+  <div class="seg" role="group" aria-label="Nasıl gidiyorsun?">
+    <button data-mode="car" aria-pressed="true">Araç</button>
+    <button data-mode="foot" aria-pressed="false">Yürüyüş</button>
+  </div>
+
+  <div class="field">
+    <label for="from">Nereden</label>
+    <input id="from" autocomplete="off" enterkeyhint="search" placeholder="Adres veya yer yaz">
+    <div class="row"><button id="use-gps" class="quiet">Konumumu kullan</button><button data-pick="from" class="quiet">Haritadan seç</button></div>
+    <ul id="from-list" class="results"></ul>
+  </div>
+  <div class="field">
+    <label for="to">Nereye</label>
+    <input id="to" autocomplete="off" enterkeyhint="search" placeholder="Adres veya yer yaz">
+    <div class="row"><button data-pick="to" class="quiet">Haritadan seç</button></div>
+    <ul id="to-list" class="results"></ul>
+  </div>
+
+  <button id="go" class="primary">Dönüşleri göster</button>
+  <p id="setup-msg" class="msg" role="status"></p>
+
+  <section class="samples">
+    <h2>Hızlı deneme</h2>
+    <button data-sample="0" class="quiet">Kadıköy → Göztepe, araçla</button>
+    <button data-sample="1" class="quiet">Kadıköy → Moda, yürüyerek</button>
+    <button data-sample="2" class="quiet">Şirinevler → Yayla, araçla (Bahçelievler)</button>
+  </section>
+</main>
+
+<main id="cards" class="screen" hidden>
+  <header class="top">
+    <button id="back" class="quiet">Geri</button>
+    <div class="seg small"><button id="tab-cards" aria-pressed="true">Dönüşler</button><button id="tab-map" aria-pressed="false">Harita</button></div>
+  </header>
+  <div id="card-view">
+    <div class="pager"><span id="count"></span><span id="summary"></span></div>
+    <article id="card"></article>
+    <div class="nav"><button id="prev">Önceki</button><button id="next">Sonraki</button></div>
+  </div>
+  <div id="route-map" hidden></div>
+  <footer class="bottom">
+    <button id="start-live" class="primary">Yola çık</button>
+    <button id="start-sim" class="quiet">Masa başında canlandır</button>
+  </footer>
+</main>
+
+<main id="live" class="screen" hidden>
+  <div id="live-head"><div id="live-arrow"></div><div><div id="live-dist"></div><div id="live-text"></div></div></div>
+  <div id="live-photo"></div>
+  <p id="live-msg" role="status"></p>
+  <div class="nav"><button id="mute" aria-pressed="false">Sesi kapat</button><button id="stop">Bitir</button></div>
+</main>
+
+<dialog id="picker">
+  <div id="pick-map"></div>
+  <div class="nav"><button id="pick-cancel">Vazgeç</button><button id="pick-ok" class="primary" disabled>Burayı seç</button></div>
+</dialog>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h2>Ayarlar</h2>
+    <label for="key">Fotoğraf anahtarı</label>
+    <input id="key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="MLY|…">
+    <p class="hint">Mapillary (MLY|…) ücretsizdir. Google Street View anahtarı da olur. Yalnızca bu telefonda saklanır. Boş bırakırsan fotoğraf yerine harita parçası gösterilir.</p>
+    <p id="key-msg" class="msg" role="status"></p>
+    <button type="button" id="say-test" class="quiet">Sesi dene</button>
+    <div class="nav"><button value="cancel">Kapat</button><button type="button" id="key-save" class="primary">Kaydet ve dene</button></div>
+  </form>
+</dialog>
+
+<script src="vendor/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

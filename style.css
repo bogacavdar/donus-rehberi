@@ -1,0 +1,85 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6f8; --panel: #fff; --ink: #10202f; --soft: #52616f; --line: #ccd5dd;
+  --road: #0b4fb3; --road-ink: #fff; --warn: #9a3412;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d151d; --panel: #17222d; --ink: #eef3f7; --soft: #a4b3c0; --line: #32424f; --road: #1f66d1; --warn: #fdba74; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1.0625rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+.screen { max-width: 34rem; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; gap: 1rem;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom)); }
+.top, .row, .nav, .pager { display: flex; gap: .6rem; align-items: center; }
+.top, .pager { justify-content: space-between; }
+.row { flex-wrap: wrap; margin-top: .5rem; }
+
+button { font: inherit; font-weight: 600; min-height: 3rem; padding: .5rem 1rem; border-radius: .7rem; border: 1px solid var(--line); background: var(--panel); color: var(--ink); touch-action: manipulation; }
+button:disabled { opacity: .45; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--road); outline-offset: 2px; }
+.primary { background: var(--road); border-color: var(--road); color: var(--road-ink); }
+.quiet { min-height: 2.75rem; font-weight: 500; }
+.nav > button { flex: 1; min-height: 3.5rem; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: .8rem; overflow: hidden; }
+.seg button { flex: 1; border: 0; border-radius: 0; }
+.seg button[aria-pressed=true] { background: var(--road); color: var(--road-ink); }
+.seg.small button { min-height: 2.75rem; }
+
+label { display: block; font-weight: 600; margin-bottom: .3rem; }
+input { width: 100%; font: inherit; min-height: 3rem; padding: .5rem .8rem; border-radius: .7rem; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+.results { list-style: none; margin: .4rem 0 0; padding: 0; }
+.results button { width: 100%; text-align: left; border-radius: 0; border-width: 0 0 1px; font-weight: 500; }
+.results small { display: block; color: var(--soft); font-weight: 400; }
+.msg { margin: 0; color: var(--warn); font-weight: 600; }
+.msg:empty { display: none; }
+.hint { color: var(--soft); font-size: .95rem; margin: .4rem 0; }
+.samples { margin-top: auto; display: grid; gap: .5rem; }
+
+.pager { color: var(--soft); font-weight: 600; margin-bottom: .6rem; }
+.turn { display: flex; align-items: center; gap: 1rem; background: var(--road); color: var(--road-ink); border-radius: .9rem; padding: .8rem 1rem; }
+.turn svg { width: 4.5rem; flex: none; }
+.turn strong { display: block; font-size: 1.6rem; line-height: 1.15; }
+.shot { margin: .8rem 0 0; }
+.shot figcaption { font-weight: 600; margin-bottom: .3rem; }
+/* Fotoğraf kırpılmaz: Google yazısı alt kenarda görünür kalmalı. */
+.frame { position: relative; aspect-ratio: 16 / 10; border-radius: .8rem; overflow: hidden; background: var(--line); }
+.frame > img, .frame > canvas { width: 100%; height: 100%; display: block; }
+.overlay { position: absolute; inset: 0; pointer-events: none; }
+.overlay > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.overlay polygon { fill: #1f7bff; fill-opacity: .72; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; }
+/* Ok, dönüş noktasının hemen üstünde durur (ufuk çizgisi %50). */
+.frame .mark { position: absolute; bottom: 47%; width: 22%; transform: translateX(-50%); color: #fff; background: rgba(11,79,179,.9); border: 3px solid #fff; border-radius: .7rem; padding: .3rem; }
+.frame .mark svg { display: block; }
+.real { display: block; text-align: center; margin-top: .8rem; padding: .9rem; border-radius: .7rem; background: var(--road); color: var(--road-ink); font-weight: 700; text-decoration: none; }
+.frame .here { position: absolute; left: 50%; top: 2%; transform: translateX(-50%); background: var(--road); color: #fff; font-weight: 700; padding: .25rem .8rem; border-radius: .5rem; white-space: nowrap; z-index: 500; }
+.minimap { position: absolute; inset: 0; }
+.credit { display: block; font-size: .8rem; color: var(--soft); margin: .25rem 0 0; }
+#card-view .nav { margin-top: 1rem; }
+#route-map { flex: 1; min-height: 24rem; border-radius: .8rem; }
+.bottom { margin-top: auto; display: grid; gap: .5rem; }
+.leaflet-container { font: inherit; }
+.leaflet-container .leaflet-control-attribution { font-size: .7rem; }
+
+#live { gap: .8rem; }
+#live-head { display: flex; align-items: center; gap: 1rem; background: var(--road); color: var(--road-ink); border-radius: 1rem; padding: 1rem; min-height: 9.5rem; }
+#live-arrow svg { width: 7rem; display: block; }
+#live-dist { font-size: 3.2rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+#live-text { font-size: 1.6rem; font-weight: 700; line-height: 1.15; margin-top: .3rem; }
+#live-photo .shot { margin: 0; }
+#live-msg { margin: 0; font-size: 1.15rem; font-weight: 600; min-height: 1.6rem; }
+#live .nav { margin-top: auto; }
+#live .nav button { min-height: 4.5rem; font-size: 1.15rem; }
+
+dialog { border: 0; border-radius: 1rem; background: var(--panel); color: var(--ink); width: min(32rem, calc(100vw - 1.5rem)); padding: 1rem; }
+dialog::backdrop { background: rgba(0, 0, 0, .55); }
+#pick-map { height: 60dvh; border-radius: .7rem; margin-bottom: .8rem; }
+#settings .nav { margin-top: 1rem; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  #live { max-width: none; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; }
+  #live-photo { grid-column: 2; grid-row: 1 / 4; }
+  #live-head { min-height: 0; }
+}

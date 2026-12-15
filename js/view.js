@@ -44,14 +44,15 @@ function overlay(card, kind, s) {
   t.innerHTML = `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><polygon points="${pts}"/></svg>`;
   const mark = el('div', 'mark');
   // Kavşak fotoğrafı zaten girilecek yola bakar: ok ileriyi gösterir.
-  mark.append(arrowSvg(card, kind === 'turn' && card.type !== 'arrive'));
+  if (card) mark.append(arrowSvg(card, kind === 'turn' && card.type !== 'arrive'));
   // Dönüş kadrajın dışındaysa ok kenarda kalır.
   const x = Math.max(80, Math.min(w - 80, s.tip ? s.tip[0] : w / 2));
   mark.style.left = `${(x / w) * 100}%`;
   // Okun altı dönüşün yere değdiği noktanın biraz üstünde; kadrajdan taşmaz.
   const y = Math.max(0.42 * h, Math.min(0.85 * h, s.tip ? s.tip[1] - 12 : h / 2));
   mark.style.bottom = `${(1 - y / h) * 100}%`;
-  box.append(t.content.firstChild, mark);
+  box.append(t.content.firstChild);
+  if (card) box.append(mark);
   return box;
 }
 
@@ -138,7 +139,7 @@ export function renderShots(node, card, route, kinds, captions = true, before = 
       fig.append(frame);
       node.append(fig);
       maps.push(miniMap(frame, card, route));
-      if (captions && !getKey()) {
+      if (captions === true && !getKey()) {
         const a = el('a', 'real', 'Gerçek sokak görüntüsünü aç');
         a.href = streetViewLink(card);
         a.target = '_blank';
@@ -152,7 +153,7 @@ export function renderShots(node, card, route, kinds, captions = true, before = 
     kinds.forEach((kind, i) => {
       const s = shots[i];
       const fig = el('figure', 'shot');
-      if (captions) fig.append(el('figcaption', '', CAPTION[kind]));
+      if (captions) fig.append(el('figcaption', '', captions === true ? CAPTION[kind] : captions));
       if (!s) {
         fig.append(el('p', 'hint', 'Bu nokta için fotoğraf yok.'));
         node.append(fig);
@@ -166,9 +167,7 @@ export function renderShots(node, card, route, kinds, captions = true, before = 
       frame.append(img);
       frame.append(overlay(card, kind, s));
       if (kind === 'turn') frame.append(el('div', 'here', card.type === 'arrive' ? 'VARIŞ' : 'BURAYA GİR'));
-      const credit = el(s.link ? 'a' : 'p', 'credit', `${s.credit}${s.date ? ', çekim ' + s.date : ''}`);
-      if (s.link) { credit.href = s.link; credit.target = '_blank'; credit.rel = 'noopener'; }
-      fig.append(frame, credit);
+      fig.append(frame, creditLine(s));
       node.append(fig);
     });
   })();
@@ -180,6 +179,25 @@ export function renderShots(node, card, route, kinds, captions = true, before = 
     maps.forEach((m) => m.remove());
     node.replaceChildren();
   };
+}
+
+function creditLine(s) {
+  const credit = el(s.link ? 'a' : 'p', 'credit', `${s.credit}${s.date ? ', çekim ' + s.date : ''}`);
+  if (s.link) { credit.href = s.link; credit.target = '_blank'; credit.rel = 'noopener'; }
+  return credit;
+}
+
+/** Akıştan tek kare: bulunulan yer, önündeki yol ve yakınsa dönüş oku. */
+export function renderFrame(node, s) {
+  const fig = el('figure', 'shot');
+  const frame = el('div', 'frame');
+  frame.style.aspectRatio = `${s.view.w} / ${s.view.h}`;
+  const img = s.canvas || s.img;
+  if (!s.canvas) img.alt = 'Bulunduğun yol';
+  frame.append(img, overlay(s.card, 'approach', s));
+  fig.append(el('figcaption', '', 'Şu an buradasın'), frame, creditLine(s));
+  node.replaceChildren(fig);
+  return () => node.replaceChildren();
 }
 
 export function renderCard(node, card, route) {

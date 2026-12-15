@@ -49,6 +49,8 @@ export async function searchPlace(q) {
 const isMapillary = (k) => k.startsWith('MLY|');
 
 const SV = 'https://maps.googleapis.com/maps/api/streetview';
+/** Fotoğraf akışı yalnızca Mapillary ile: Google'da kare başına ücret işler. */
+export const flowToken = () => (isMapillary(getKey()) ? getKey() : null);
 export const ownKey = () => localStorage.getItem('sv-key') || '';
 const shared = ORTAK_ANAHTAR.trim();
 /** Önce telefondaki anahtar, yoksa sitenin ortak Mapillary anahtarı. */

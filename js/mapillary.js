@@ -157,14 +157,43 @@ export async function mapillaryShot(card, kind, line, token) {
   const drawn = approach
     ? projectRoute(line, pos, heading, best.along, card.enterAt + 25, card.at, view)
     : projectRoute(line, pos, heading, card.enterAt, card.enterAt + 35, card.enterAt + 22, view);
+  return { ...drawn, view, ...(await media(best, heading)) };
+}
+
+async function media({ im, pano }, heading) {
   return {
-    ...drawn, view,
+    id: im.id,
     canvas: pano ? await unwrap(im, heading) : null,
     url: pano ? null : im.thumb_1024_url,
     date: new Date(im.captured_at).toISOString().slice(0, 7),
     credit: `${im.creator?.username || 'Mapillary'} / Mapillary, CC BY-SA 4.0, üstüne yön eklendi`,
     link: `https://www.mapillary.com/app/?pKey=${encodeURIComponent(im.id)}`,
   };
+}
+
+/** Yolun d metresinde, gidiş yönüne bakan kare; önündeki yol üstüne çizilir. */
+export async function mapillaryFrame(route, d, step, token) {
+  const { line, cards } = route;
+  const half = step / 2 + 4;
+  const images = await near(pointAt(line, d), 25, token);
+  const best = choose(images, line, {
+    min: d - half, max: d + half, ideal: d, maxTurn: 32,
+    want: (pos, along) => bearing(pos, pointAt(line, along + 25)),
+  });
+  if (!best) return null;
+  const { im, pos, pano, along } = best;
+  const heading = pano ? best.heading : im.computed_compass_angle ?? im.compass_angle;
+  const view = pano ? { ...VIEW, camH: 2 } : photoView(im);
+  const card = cards.find((c) => c.at > along + 5);
+  const close = card && card.at - along < 80;
+  const drawn = projectRoute(line, pos, heading, along, along + 55, close ? card.at : along + 55, view);
+  const s = { ...drawn, view, along, card: close && drawn.tip ? card : null, ...(await media(best, heading)) };
+  if (s.url) {
+    s.img = new Image();
+    s.img.src = s.url;
+    await s.img.decode();
+  }
+  return s;
 }
 
 export const testMapillary = (token) => near([40.9905, 29.0290], 30, token);

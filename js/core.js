@@ -198,9 +198,9 @@ export class Tracker {
     const remain = Math.max(0, card.at - this.along);
 
     if (card.type === 'arrive' && remain < 20) {
-      return { state: 'arrived', idx: this.idx, remain, say: 'Varış noktasına ulaştın.' };
+      return { state: 'arrived', idx: this.idx, remain, along: this.along, say: 'Varış noktasına ulaştın.' };
     }
-    return { state: 'on', idx: this.idx, remain, say: this.#alert(card, remain) };
+    return { state: 'on', idx: this.idx, remain, along: this.along, say: this.#alert(card, remain) };
   }
 
   #alert(card, remain) {

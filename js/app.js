@@ -1,6 +1,7 @@
 import { buildRoute, niceMeters, pointAt, Tracker } from './core.js';
-import { fetchRoute, searchPlace, getKey, ownKey, setKey, testKey } from './services.js';
-import { arrowSvg, drawRoute, el, loadShot, makeMap, renderCard, renderShots } from './view.js';
+import { fetchRoute, searchPlace, flowToken, getKey, ownKey, setKey, testKey } from './services.js';
+import { Flow } from './flow.js';
+import { arrowSvg, drawRoute, el, loadShot, makeMap, renderCard, renderFrame, renderShots } from './view.js';
 
 const $ = (id) => document.getElementById(id);
 const show = (id) => {
@@ -213,8 +214,9 @@ function startLive(sim) {
   clearCard();
   show('live');
   live = { tracker: new Tracker(S.route, S.mode), shown: '', clear: () => {}, sim, lastFix: 0, moving: false, rerouting: false };
+  startFlow();
   $('live-msg').textContent = sim ? 'Canlandırma' : 'GPS bekleniyor…';
-  paint({ idx: 0, remain: S.route.cards[0].at });
+  paint({ idx: 0, remain: S.route.cards[0].at, along: 0 });
   // İlk cümle dokunuşla birlikte söylenmeli, yoksa iPhone sonraki sesleri de engeller.
   voice.say(sim ? 'Canlandırma başladı.' : 'Yola çıkıyoruz.');
   keepAwake();
@@ -269,27 +271,50 @@ function onFix(pos, accuracy, speed) {
   }
 }
 
-function paint({ idx, remain }) {
+function startFlow() {
+  const token = flowToken();
+  live.flow = token ? new Flow(S.route, S.mode, token) : null;
+}
+
+function paint({ idx, remain, along }) {
   const card = S.route.cards[idx];
-  // Dönüşe 25 m kala fotoğraf, girilecek yolu gösterene geçer.
-  const kind = remain < 25 ? 'turn' : 'approach';
   const m = niceMeters(remain);
   $('live-dist').textContent = remain < 15 ? 'ŞİMDİ' : `${m.n} ${m.unit}`;
-  const id = `${idx}:${kind}`;
-  if (live.shown === id) return;
-  const sameCard = live.shown.split(':')[0] === String(idx);
-  live.shown = id;
-  if (!sameCard) {
+  if (live.card !== card) {
+    live.card = card;
     $('live-arrow').replaceChildren(arrowSvg(card));
     $('live-text').textContent = card.big;
+    // Geçilen dönüşün fotoğrafı yanıltır, yenisini beklemeden kalkar.
+    if (/:/.test(live.shown)) { live.clear(); live.clear = () => {}; live.shown = ''; }
+    for (const c of S.route.cards.slice(idx, idx + 2)) {
+      for (const k of ['approach', 'turn']) loadShot(c, k, S.route).catch(() => {});
+    }
   }
-  // Aynı dönüşte yeni kare gelene kadar eskisi kalır; dönüş değiştiyse eski
-  // fotoğraf yanıltır, hemen kalkar.
-  const old = live.clear;
-  if (!sameCard) old();
-  live.clear = renderShots($('live-photo'), card, S.route, [kind], false, sameCard ? old : null);
-  for (const c of S.route.cards.slice(idx, idx + 2)) {
-    for (const k of ['approach', 'turn']) loadShot(c, k, S.route).catch(() => {});
+  showPhoto(live, card, idx, remain, along);
+}
+
+/** Dönüşte girilecek yol, yolda bulunulan yer, o da yoksa sıradaki dönüş. */
+async function showPhoto(me, card, idx, remain, along) {
+  const seq = (me.seq = (me.seq || 0) + 1);
+  const route = S.route;
+  let id = `${idx}:approach`, frame = null;
+  const turn = remain < 25 ? await loadShot(card, 'turn', route).catch(() => null) : null;
+  if (turn) id = `${idx}:turn`;
+  else {
+    frame = await me.flow?.at(along);
+    if (frame) id = frame.id;
+  }
+  // Geç gelen eski sonuç yenisinin üstüne yazmasın.
+  if (live !== me || S.route !== route || me.card !== card || seq < (me.drawn || 0)) return;
+  me.drawn = seq;
+  if (me.shown === id) return;
+  me.shown = id;
+  const old = me.clear;
+  if (frame) {
+    old();
+    me.clear = renderFrame($('live-photo'), frame);
+  } else {
+    me.clear = renderShots($('live-photo'), card, route, [turn ? 'turn' : 'approach'], turn ? 'Kavşakta' : 'Sıradaki dönüş', old);
   }
 }
 
@@ -306,7 +331,9 @@ async function reroute(pos) {
     S.route = r;
     me.tracker = new Tracker(r, S.mode);
     me.shown = '';
-    paint({ idx: 0, remain: r.cards[0].at });
+    me.card = null;
+    startFlow();
+    paint({ idx: 0, remain: r.cards[0].at, along: 0 });
     $('live-msg').textContent = 'Yeni rota hazır.';
   } catch (e) {
     if (live === me) $('live-msg').textContent = e.message;

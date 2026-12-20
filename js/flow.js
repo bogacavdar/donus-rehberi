@@ -3,7 +3,7 @@
 import { mapillaryFrame } from './mapillary.js';
 
 export const STEP = { car: 40, foot: 20 };
-const AHEAD = 4;
+const AHEAD = 6;
 
 export class Flow {
   constructor(route, mode, token) {

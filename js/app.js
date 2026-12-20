@@ -215,21 +215,20 @@ function startLive(sim) {
   show('live');
   live = { tracker: new Tracker(S.route, S.mode), shown: '', clear: () => {}, sim, lastFix: 0, moving: false, rerouting: false };
   startFlow();
-  $('live-msg').textContent = sim ? 'Canlandırma' : 'GPS bekleniyor…';
+  $('live-msg').textContent = sim ? '' : 'GPS bekleniyor…';
+  $('sim').hidden = !sim;
+  $('live').classList.toggle('sim', sim);
   paint({ idx: 0, remain: S.route.cards[0].at, along: 0 });
   // İlk cümle dokunuşla birlikte söylenmeli, yoksa iPhone sonraki sesleri de engeller.
-  voice.say(sim ? 'Canlandırma başladı.' : 'Yola çıkıyoruz.');
+  voice.say(sim ? 'Yolu izliyoruz.' : 'Yola çıkıyoruz.');
   keepAwake();
   live.unlock = setInterval(() => { if (Date.now() - live.lastFix > 10000) setMoving(false); }, 2000);
 
   if (sim) {
-    let d = 0;
-    const speed = S.mode === 'car' ? 11 : 1.4; // m/sn
-    const faster = S.mode === 'car' ? 1.5 : 6;
-    live.timer = setInterval(() => {
-      d += speed * faster;
-      onFix(pointAt(S.route.line, d), 5, null);
-    }, 1000);
+    live.d = 0;
+    $('sim-pos').max = Math.round(S.route.line.length);
+    $('sim-pos').value = 0;
+    play(true);
     return;
   }
   live.watch = navigator.geolocation?.watchPosition(
@@ -258,7 +257,7 @@ function onFix(pos, accuracy, speed) {
   const u = live.tracker.update(pos, accuracy);
   if (u.state === 'off') return reroute(pos);
   if (u.state === 'unsure') return;
-  $('live-msg').textContent = live.sim ? 'Canlandırma' : '';
+  if (!live.sim) $('live-msg').textContent = '';
   paint(u);
   if (u.say) {
     voice.say(u.say);
@@ -270,6 +269,98 @@ function onFix(pos, accuracy, speed) {
     setMoving(false);
   }
 }
+
+// ---- Yola çıkmadan izleme ----
+
+// Düz yolda hızlı, dönüşe yaklaşırken yavaş ilerler (metre / adım).
+const PACE = { car: { far: 40, near: 12, slowAt: 160, lead: 70 }, foot: { far: 20, near: 7, slowAt: 60, lead: 30 } };
+const SPEEDS = [['Yavaş', 1300], ['Normal', 750], ['Hızlı', 350]];
+let simSpeed = 1;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function simStep() {
+  const { line } = S.route;
+  live.d = Math.min(line.length, Math.max(0, live.d));
+  $('sim-pos').value = Math.round(live.d);
+  const km = (m) => (m / 1000).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  $('sim-pos').setAttribute('aria-valuetext', `${km(live.d)} kilometre`);
+  $('live-msg').textContent = `${km(live.d)} / ${km(line.length)} km`;
+  onFix(pointAt(line, live.d), 5, null);
+  if (live.done) play(false);
+}
+
+function play(on) {
+  const me = live;
+  me.run = on ? {} : null;
+  $('sim-play').textContent = on ? 'Duraklat' : me.done ? 'Baştan izle' : 'Devam et';
+  if (on) simLoop(me, me.run);
+}
+
+async function simLoop(me, run) {
+  const pace = PACE[S.mode];
+  const active = () => live === me && me.run === run;
+  while (active()) {
+    await sleep(SPEEDS[simSpeed][1]);
+    if (!active()) return;
+    const card = S.route.cards[me.tracker.idx];
+    const remain = card.at - me.d;
+    // Dönüş fotoğrafı biraz ekranda kalsın.
+    if (remain < 20 && me.held !== card) {
+      me.held = card;
+      await sleep(SPEEDS[simSpeed][1] * 3);
+      if (!active()) return;
+    }
+    const next = me.d + (remain > pace.slowAt ? Math.min(pace.far, remain - pace.slowAt + 1) : pace.near);
+    // Fotoğraf inmeden ilerleme; bağlantı takılırsa en çok 4 sn bekle.
+    if (me.flow) await Promise.race([me.flow.at(next), sleep(4000)]);
+    if (!active()) return;
+    me.d = next;
+    simStep();
+  }
+}
+
+/** Videoda sarar gibi yolun d metresine gider. */
+function seek(d) {
+  const t = new Tracker(S.route, S.mode);
+  live.d = Math.max(0, Math.min(S.route.line.length, d));
+  t.along = live.d;
+  live.tracker = t;
+  live.done = false;
+  live.held = null;
+  live.card = null;
+  window.speechSynthesis?.cancel();
+  simStep();
+  if (!live.run) $('sim-play').textContent = live.done ? 'Baştan izle' : 'Devam et';
+}
+
+function jump(dir) {
+  const { cards } = S.route;
+  const now = live.tracker.idx;
+  // Yaklaşılan dönüşe henüz gelinmediyse "sonraki" odur, atlama.
+  const ahead = dir > 0 && cards[now].at - live.d > PACE[S.mode].lead + 10;
+  const i = Math.max(0, Math.min(cards.length - 1, ahead ? now : now + dir));
+  // Önceki dönüş bittikten sonra başla, yoksa ekran eski dönüşü gösterir.
+  seek(Math.max(cards[i].at - PACE[S.mode].lead, i ? cards[i - 1].at + 13 : 0));
+}
+
+$('sim-play').onclick = () => {
+  if (live.run) { window.speechSynthesis?.cancel(); return play(false); }
+  if (live.done) seek(0);
+  play(true);
+};
+$('sim-prev').onclick = () => jump(-1);
+$('sim-next').onclick = () => jump(1);
+// Parmak kayarken her ara noktanın fotoğrafını isteme.
+let dragging;
+$('sim-pos').oninput = (e) => {
+  const me = live, d = +e.target.value;
+  clearTimeout(dragging);
+  dragging = setTimeout(() => { if (live === me) seek(d); }, 200);
+};
+$('sim-speed').onclick = () => {
+  simSpeed = (simSpeed + 1) % SPEEDS.length;
+  $('sim-speed').textContent = `Hız: ${SPEEDS[simSpeed][0]}`;
+};
 
 function startFlow() {
   const token = flowToken();
@@ -350,7 +441,6 @@ $('mute').onclick = () => {
 };
 $('stop').onclick = () => {
   if (live.watch !== undefined) navigator.geolocation.clearWatch(live.watch);
-  clearInterval(live.timer);
   clearInterval(live.unlock);
   live.lock?.release();
   live.clear();

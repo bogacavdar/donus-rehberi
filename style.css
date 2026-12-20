@@ -71,7 +71,16 @@ input { width: 100%; font: inherit; min-height: 3rem; padding: .5rem .8rem; bord
 #live-photo .shot { margin: 0; }
 #live-msg { margin: 0; font-size: 1.15rem; font-weight: 600; min-height: 1.6rem; }
 #live .nav { margin-top: auto; }
+#sim { display: grid; gap: .6rem; }
+#sim .row { display: flex; gap: .6rem; }
+#sim .row button { flex: 1; }
+#sim-pos { padding: 0; min-height: 2.5rem; border: 0; background: none; accent-color: var(--road); }
 #live .nav button { min-height: 4.5rem; font-size: 1.15rem; }
+#live.sim #live-head { min-height: 0; padding: .7rem 1rem; }
+#live.sim #live-arrow svg { width: 4.5rem; }
+#live.sim #live-dist { font-size: 2.2rem; }
+#live.sim #live-text { font-size: 1.3rem; }
+#live.sim .nav button { min-height: 3rem; font-size: 1.0625rem; }
 
 dialog { border: 0; border-radius: 1rem; background: var(--panel); color: var(--ink); width: min(32rem, calc(100vw - 1.5rem)); padding: 1rem; }
 dialog::backdrop { background: rgba(0, 0, 0, .55); }
@@ -79,7 +88,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .55); }
 #settings .nav { margin-top: 1rem; }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  #live { max-width: none; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; }
-  #live-photo { grid-column: 2; grid-row: 1 / 4; }
+  #live { max-width: none; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr auto; }
+  #live-photo { grid-column: 2; grid-row: 1 / 5; }
   #live-head { min-height: 0; }
 }

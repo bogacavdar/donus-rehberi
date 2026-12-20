@@ -61,7 +61,7 @@
   <div id="route-map" hidden></div>
   <footer class="bottom">
     <button id="start-live" class="primary">Yola çık</button>
-    <button id="start-sim" class="quiet">Yolu fotoğraflarla izle</button>
+    <button id="start-sim" class="quiet">Yola çıkmadan izle</button>
   </footer>
 </main>
 
@@ -69,6 +69,11 @@
   <div id="live-head"><div id="live-arrow"></div><div><div id="live-dist"></div><div id="live-text"></div></div></div>
   <div id="live-photo"></div>
   <p id="live-msg" role="status"></p>
+  <div id="sim" hidden>
+    <input id="sim-pos" type="range" min="0" step="1" aria-label="Yoldaki yer">
+    <div class="row"><button id="sim-prev">Önceki dönüş</button><button id="sim-next">Sonraki dönüş</button></div>
+    <div class="row"><button id="sim-play" class="primary">Duraklat</button><button id="sim-speed">Hız: Normal</button></div>
+  </div>
   <div class="nav"><button id="mute" aria-pressed="false">Sesi kapat</button><button id="stop">Bitir</button></div>
 </main>
 
